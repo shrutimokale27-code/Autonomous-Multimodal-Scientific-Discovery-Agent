@@ -1,4 +1,3 @@
-
 import pandas as pd
 from pathlib import Path
 import json
@@ -14,16 +13,23 @@ MODEL_NAME = "llama3.2:1b"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 
-def generate_with_ollama(title, research_area, summary, research_gap):
-
+def generate_with_ollama(
+    title,
+    research_area,
+    summary,
+    research_gap,
+    rag_context=""
+):
     """
-    Generate a scientific hypothesis using Ollama.
+    Generate a scientific hypothesis using Ollama
+    with relevant research context retrieved through RAG.
     """
 
     prompt = f"""
 You are an expert scientific research assistant.
 
-Analyze the following research paper.
+Analyze the following research paper using the provided
+research information and relevant RAG context.
 
 Paper Title:
 {title}
@@ -37,19 +43,25 @@ Research Abstract:
 Existing Research Gap:
 {research_gap}
 
-Your task is to generate:
+Relevant Research Context Retrieved Using RAG:
+{rag_context}
 
-1. A specific and testable scientific hypothesis.
-2. A clear research question.
-3. An expected research outcome.
+Your tasks:
+
+1. Generate a specific and testable scientific hypothesis.
+2. Generate a clear research question.
+3. Describe an expected research outcome.
 
 Instructions:
 - Use the research paper information.
+- Consider the relevant research context.
+- Identify possible research gaps.
 - Make the hypothesis measurable.
 - Avoid generic statements.
 - Do not invent experimental results.
 - Do not claim that the hypothesis is proven.
 - Keep each answer concise.
+- If the RAG context is unavailable, use the paper information.
 
 Return a valid JSON object with exactly these keys:
 
@@ -81,7 +93,6 @@ Return a valid JSON object with exactly these keys:
     )
 
     try:
-
         with urllib.request.urlopen(
             request,
             timeout=180
@@ -127,18 +138,17 @@ Return a valid JSON object with exactly these keys:
 
 
 def generate_hypotheses(
-    file_name="literature_review.csv"
+    file_name="literature_review.csv",
+    rag_context=""
 ):
-
     """
     Generate hypotheses for all research papers.
+    Uses RAG context when provided.
     """
 
     input_file = BASE_DIR / file_name
 
-    output_file = (
-        BASE_DIR / "research_hypotheses.csv"
-    )
+    output_file = BASE_DIR / "research_hypotheses.csv"
 
     try:
 
@@ -180,6 +190,11 @@ def generate_hypotheses(
         print("Model:", MODEL_NAME)
         print("Total Papers:", len(df))
 
+        if rag_context.strip():
+            print("RAG Context: Available")
+        else:
+            print("RAG Context: Not Available")
+
         hypotheses_data = []
 
         for index, paper in df.iterrows():
@@ -200,23 +215,20 @@ def generate_hypotheses(
             try:
 
                 result = generate_with_ollama(
-                    title,
-                    research_area,
-                    summary,
-                    research_gap
+                    title=title,
+                    research_area=research_area,
+                    summary=summary,
+                    research_gap=research_gap,
+                    rag_context=rag_context
                 )
 
                 hypothesis = result["hypothesis"]
 
-                research_question = (
-                    result["research_question"]
-                )
+                research_question = result["research_question"]
 
-                expected_outcome = (
-                    result["expected_outcome"]
-                )
+                expected_outcome = result["expected_outcome"]
 
-                generation_method = "Ollama LLM"
+                generation_method = "Ollama LLM + RAG"
 
                 print("\nHypothesis:")
                 print(hypothesis)
@@ -273,9 +285,7 @@ def generate_hypotheses(
             print("-" * 60)
 
         # Convert results into DataFrame
-        hypotheses_df = pd.DataFrame(
-            hypotheses_data
-        )
+        hypotheses_df = pd.DataFrame(hypotheses_data)
 
         # Save results
         hypotheses_df.to_csv(
@@ -286,7 +296,7 @@ def generate_hypotheses(
 
         # Generation statistics
         llm_count = sum(
-            hypotheses_df["Generation_Method"] == "Ollama LLM"
+            hypotheses_df["Generation_Method"] == "Ollama LLM + RAG"
         )
 
         fallback_count = sum(
@@ -298,13 +308,10 @@ def generate_hypotheses(
         print("========================================")
 
         print("Total Papers:", len(hypotheses_df))
-
         print("LLM Generated:", llm_count)
-
         print("Fallback Generated:", fallback_count)
 
         print("\nHypothesis generation completed!")
-
         print("Saved at:", output_file)
 
         return hypotheses_df
@@ -319,4 +326,3 @@ def generate_hypotheses(
 if __name__ == "__main__":
 
     generate_hypotheses()
-
