@@ -1,94 +1,71 @@
-import pandas as pd
-import numpy as np
-import faiss
-
-from pathlib import Path
-from sentence_transformers import SentenceTransformer
-
-
-BASE_DIR = Path(__file__).resolve().parent
-CSV_FILE = BASE_DIR / "research_papers.csv"
+from main import search_research_papers
+from literature_reviewer import review_literature
+from hypothesis_generator import generate_hypotheses
+from code_executor import execute_python_code
+from rag_engine import build_rag_engine, search_research
 
 
-def build_rag_engine():
+def run_research_agent():
 
-    print("\n===== RAG ENGINE =====")
+    print("\n========================================")
+    print(" AUTONOMOUS SCIENTIFIC DISCOVERY AGENT")
+    print("========================================")
 
-    print("\nLoading research papers...")
+    # STEP 1: Collect research papers
+    print("\nSTEP 1: Collecting Research Papers...")
 
-    df = pd.read_csv(CSV_FILE)
-
-    df["Text"] = (
-        df["Title"].fillna("") + " " +
-        df["Summary"].fillna("")
+    search_research_papers(
+        topic="Artificial Intelligence",
+        max_results=10
     )
 
-    print("\nLoading embedding model...")
+    # STEP 2: Review literature
+    print("\nSTEP 2: Reviewing Scientific Literature...")
 
-    model = SentenceTransformer("all-MiniLM-L6-v2")
+    review_literature()
 
-    print("\nGenerating embeddings...")
+    # STEP 3: Generate hypotheses
+    print("\nSTEP 3: Generating Research Hypotheses...")
 
-    embeddings = model.encode(
-        df["Text"].tolist(),
-        convert_to_numpy=True,
-        normalize_embeddings=True
-    )
+    generate_hypotheses()
 
-    embeddings = np.asarray(embeddings, dtype="float32")
-
-    print("\nCreating FAISS index...")
-
-    dimension = embeddings.shape[1]
-
-    index = faiss.IndexFlatIP(dimension)
-
-    index.add(embeddings)
-
-    print("\nRAG Engine built successfully!")
-    print("Total Research Papers:", len(df))
-    print("Embedding Dimensions:", dimension)
-
-    return model, index, df
-
-
-def search_research(query, model, index, df, top_k=3):
-
-    print("\n===== SEMANTIC SEARCH =====")
-
-    query_embedding = model.encode(
-        [query],
-        convert_to_numpy=True,
-        normalize_embeddings=True
-    )
-
-    query_embedding = np.asarray(
-        query_embedding,
-        dtype="float32"
-    )
-
-    scores, indices = index.search(query_embedding, top_k)
-
-    for rank, (score, idx) in enumerate(
-        zip(scores[0], indices[0]), start=1
-    ):
-
-        if idx == -1:
-            continue
-
-        print("\nResult:", rank)
-        print("Title:", df.iloc[idx]["Title"])
-        print("Similarity Score:", round(float(score), 4))
-        print("Summary:", df.iloc[idx]["Summary"][:300])
-
-
-if __name__ == "__main__":
+    # STEP 4: Build RAG Engine
+    print("\nSTEP 4: Building RAG Engine...")
 
     model, index, df = build_rag_engine()
+
+    # STEP 5: Retrieve relevant research papers
+    print("\nSTEP 5: Retrieving Relevant Research Papers...")
 
     search_research(
         "Artificial Intelligence research and autonomous AI agents",
         model,
         index,
-        df
+        df,
+        top_k=3
     )
+
+    # STEP 6: Execute experiment
+    print("\nSTEP 6: Executing Python Experiment...")
+
+    experiment_code = """
+data = [10, 20, 30, 40, 50]
+
+mean_value = sum(data) / len(data)
+
+print("Scientific Discovery Experiment")
+print("Dataset:", data)
+print("Mean:", mean_value)
+print("Maximum:", max(data))
+print("Minimum:", min(data))
+"""
+
+    execute_python_code(experiment_code)
+
+    print("\n========================================")
+    print(" RESEARCH AGENT COMPLETED!")
+    print("========================================")
+
+
+if __name__ == "__main__":
+    run_research_agent()
