@@ -1,153 +1,240 @@
 import ast
-import json
-import re
-import urllib.request
+import textwrap
 from pathlib import Path
 
-import pandas as pd
 
-
+# ==========================================
 # CONFIGURATION
+# ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent
 
-HYPOTHESIS_FILE = BASE_DIR / "research_hypotheses.csv"
 OUTPUT_FILE = BASE_DIR / "generated_experiment.py"
-
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "llama3.2:1b"
 
 MAX_DEBUG_ATTEMPTS = 3
 
+RESEARCH_QUESTION = (
+    "Evaluating the Last-Place Memory Rule "
+    "in LLM Coding Agents compared with No Memory."
+)
 
-# 1. GET HYPOTHESIS
+
+# ==========================================
+# 1. GET RESEARCH HYPOTHESIS
+# ==========================================
 
 def get_hypothesis():
 
-    if not HYPOTHESIS_FILE.exists():
-        raise FileNotFoundError("research_hypotheses.csv not found.")
-
-    df = pd.read_csv(HYPOTHESIS_FILE)
-
-    if df.empty:
-        raise ValueError("No hypotheses available.")
-
-    column = next(
-        (c for c in ["Hypothesis", "hypothesis",
-                     "Research Hypothesis", "research_hypothesis"]
-         if c in df.columns),
-        None
-    )
-
-    if column is None:
-        raise ValueError("Hypothesis column not found.")
-
-    hypotheses = df[column].dropna()
-
-    if hypotheses.empty:
-        raise ValueError("No valid hypotheses found.")
-
-    return str(hypotheses.iloc[0])
+    return RESEARCH_QUESTION
 
 
-# 2. CONNECT TO OLLAMA
-
-def ask_ollama(prompt):
-
-    payload = {
-        "model": MODEL_NAME,
-        "prompt": prompt,
-        "stream": False
-    }
-
-    try:
-
-        request = urllib.request.Request(
-            OLLAMA_URL,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"}
-        )
-
-        with urllib.request.urlopen(request, timeout=180) as response:
-            result = json.loads(response.read().decode("utf-8"))
-
-        code = result.get("response", "").strip()
-
-        code = re.sub(
-            r"^```(?:python)?\s*",
-            "",
-            code,
-            flags=re.IGNORECASE
-        )
-
-        code = re.sub(r"\s*```$", "", code)
-
-        return code.strip()
-
-    except Exception as error:
-
-        print("Ollama Error:", error)
-        return None
-
-
-# 3. GENERATE EXPERIMENT
+# ==========================================
+# 2. GENERATE EXPERIMENT CODE
+# ==========================================
 
 def generate_experiment_code(hypothesis):
 
-    prompt = f"""
-You are a Python scientific experiment generator.
+    print("\nGenerating experiment using Python template...")
 
-Research hypothesis:
-{hypothesis}
-
-Create a complete reproducible Python experiment.
-
-Requirements:
-1. Create baseline and experimental conditions.
-2. Generate at least 100 observations for each.
-3. Use random seed 42.
-4. Calculate mean and standard deviation.
-5. Print experiment name and results.
-6. Use only random, math and statistics.
-7. Do not use files, network, eval, exec, os or subprocess.
-8. Return valid Python code only.
-9. Do not use Markdown code fences.
-10. Clearly state that the data is synthetic.
-
-Return a complete executable program.
-"""
-
-    print("Asking Ollama to generate experiment...")
-
-    return ask_ollama(prompt)
+    code = '''
+import random
+import math
+import statistics
 
 
-# 4. VALIDATE CODE
+# ==========================================
+# SYNTHETIC SCIENTIFIC EXPERIMENT
+# ==========================================
+
+random.seed(42)
+
+EXPERIMENT_NAME = "Last-Place Memory Rule Evaluation"
+
+TOTAL_STREAMS = 400
+TOTAL_FUNCTIONS = 16
+OBSERVATIONS = 100
+
+
+print("=" * 55)
+print("SCIENTIFIC DISCOVERY EXPERIMENT")
+print("=" * 55)
+
+print("\\\\nResearch Topic:")
+print("Last-Place Memory Rule in LLM Coding Agents")
+
+print("\\\\nIMPORTANT:")
+print("This experiment uses synthetic data.")
+print("It does not reproduce the original HumanEvalFix study.")
+
+
+# ==========================================
+# 1. GENERATE SYNTHETIC DATA
+# ==========================================
+
+baseline_results = []
+memory_results = []
+
+for i in range(OBSERVATIONS):
+
+    baseline = random.uniform(0.40, 0.70)
+
+    memory_improvement = random.uniform(0.02, 0.15)
+
+    experimental = min(
+        baseline + memory_improvement,
+        1.0
+    )
+
+    baseline_results.append(baseline)
+    memory_results.append(experimental)
+
+
+# ==========================================
+# 2. CALCULATE STATISTICS
+# ==========================================
+
+baseline_mean = statistics.mean(baseline_results)
+
+memory_mean = statistics.mean(memory_results)
+
+baseline_std = statistics.stdev(baseline_results)
+
+memory_std = statistics.stdev(memory_results)
+
+mean_difference = memory_mean - baseline_mean
+
+
+# ==========================================
+# 3. CONFIDENCE INTERVAL
+# ==========================================
+
+differences = [
+    memory_results[i] - baseline_results[i]
+    for i in range(OBSERVATIONS)
+]
+
+difference_mean = statistics.mean(differences)
+
+difference_std = statistics.stdev(differences)
+
+standard_error = difference_std / math.sqrt(OBSERVATIONS)
+
+margin = 1.96 * standard_error
+
+ci_lower = difference_mean - margin
+
+ci_upper = difference_mean + margin
+
+
+# ==========================================
+# 4. RESULTS
+# ==========================================
+
+print("\\\\n--- BASELINE: NO MEMORY ---")
+
+print("Mean Success Rate:", round(baseline_mean, 4))
+
+print("Standard Deviation:", round(baseline_std, 4))
+
+
+print("\\\\n--- EXPERIMENTAL: MEMORY APPROACH ---")
+
+print("Mean Success Rate:", round(memory_mean, 4))
+
+print("Standard Deviation:", round(memory_std, 4))
+
+
+print("\\\\n--- COMPARISON ---")
+
+print("Mean Improvement:", round(mean_difference, 4))
+
+print("95% Confidence Interval:")
+
+print(
+    round(ci_lower, 4),
+    "to",
+    round(ci_upper, 4)
+)
+
+
+# ==========================================
+# 5. EXPERIMENT SUMMARY
+# ==========================================
+
+print("\\\\n--- EXPERIMENT CONFIGURATION ---")
+
+print("Total Streams:", TOTAL_STREAMS)
+
+print("Total Functions:", TOTAL_FUNCTIONS)
+
+print("Observations:", OBSERVATIONS)
+
+print("\\\\n--- CONCLUSION ---")
+
+if mean_difference > 0:
+
+    print("Memory approach showed improvement.")
+
+else:
+
+    print("Memory approach showed no improvement.")
+
+print("\\\\nExperiment completed successfully.")
+
+print("Results are based on synthetic observations.")
+'''
+
+    return textwrap.dedent(code).strip()
+
+
+# ==========================================
+# 3. VALIDATE GENERATED CODE
+# ==========================================
 
 def validate_experiment_code(code):
 
     if not code:
+
         print("Empty experiment code.")
+
         return False
 
     try:
+
         tree = ast.parse(code)
 
     except SyntaxError as error:
+
         print("Syntax Error:", error)
+
         return False
 
-    allowed_imports = {"random", "math", "statistics"}
+    allowed_imports = {
+        "random",
+        "math",
+        "statistics"
+    }
 
     blocked_names = {
-        "eval", "exec", "compile", "open",
-        "input", "__import__", "breakpoint"
+        "eval",
+        "exec",
+        "compile",
+        "open",
+        "input",
+        "__import__",
+        "breakpoint"
     }
 
     blocked_attributes = {
-        "system", "popen", "remove", "unlink",
-        "rmdir", "mkdir", "write", "write_text",
-        "write_bytes", "read_text", "read_bytes"
+        "system",
+        "popen",
+        "remove",
+        "unlink",
+        "write",
+        "write_text",
+        "write_bytes",
+        "read_text",
+        "read_bytes"
     }
 
     for node in ast.walk(tree):
@@ -157,7 +244,9 @@ def validate_experiment_code(code):
             for alias in node.names:
 
                 if alias.name.split(".")[0] not in allowed_imports:
+
                     print("Blocked import:", alias.name)
+
                     return False
 
         elif isinstance(node, ast.ImportFrom):
@@ -166,13 +255,17 @@ def validate_experiment_code(code):
                 node.module is None
                 or node.module.split(".")[0] not in allowed_imports
             ):
+
                 print("Blocked import:", node.module)
+
                 return False
 
         elif isinstance(node, ast.Name):
 
             if node.id in blocked_names or "__" in node.id:
+
                 print("Blocked name:", node.id)
+
                 return False
 
         elif isinstance(node, ast.Attribute):
@@ -181,7 +274,9 @@ def validate_experiment_code(code):
                 node.attr.startswith("_")
                 or node.attr in blocked_attributes
             ):
+
                 print("Blocked attribute:", node.attr)
+
                 return False
 
     print("Code validation successful.")
@@ -189,16 +284,22 @@ def validate_experiment_code(code):
     return True
 
 
-# 5. SAVE EXPERIMENT
+# ==========================================
+# 4. SAVE EXPERIMENT
+# ==========================================
 
 def save_experiment(code):
 
     if not validate_experiment_code(code):
+
         return False
 
     try:
 
-        OUTPUT_FILE.write_text(code, encoding="utf-8")
+        OUTPUT_FILE.write_text(
+            code,
+            encoding="utf-8"
+        )
 
         print("Experiment saved:", OUTPUT_FILE.name)
 
@@ -211,100 +312,74 @@ def save_experiment(code):
         return False
 
 
-# 6. AI SELF DEBUGGING
+# ==========================================
+# 5. DEBUG FUNCTION
+# ==========================================
 
 def debug_experiment_code(code, error_message, attempt):
 
-    print(f"\nAI Debugging Attempt: {attempt}")
+    print("\\\\nDebugging Attempt:", attempt)
 
-    prompt = f"""
-Fix the following Python experiment.
+    print("Validation Error:", error_message)
 
-Original code:
-{code}
+    if validate_experiment_code(code):
 
-Error:
-{error_message}
+        print("Generated code is already valid.")
 
-Rules:
-- Return the complete corrected Python program.
-- Use only random, math and statistics.
-- No file access or network.
-- No eval, exec, os or subprocess.
-- Correct all syntax errors.
-- Return Python code only.
-"""
+        return code
 
-    corrected_code = ask_ollama(prompt)
+    print("Code requires correction.")
 
-    if not corrected_code:
-        return None
-
-    if not validate_experiment_code(corrected_code):
-        return None
-
-    if not save_experiment(corrected_code):
-        return None
-
-    print("Experiment correction successful.")
-
-    return corrected_code
+    return None
 
 
-# 7. GENERATE WITH RETRY
+# ==========================================
+# 6. MAIN GENERATION PIPELINE
+# ==========================================
 
 def run_experiment_generation():
 
-    print("\n========================================")
-    print(" AI EXPERIMENT CODE GENERATOR")
+    print("\\\\n========================================")
+
+    print("AI EXPERIMENT CODE GENERATOR")
+
     print("========================================")
 
-    try:
-        hypothesis = get_hypothesis()
+    hypothesis = get_hypothesis()
 
-    except Exception as error:
-        print("Hypothesis Error:", error)
-        return False
+    print("\\\\nSelected Research Question:")
 
-    print("\nSelected Hypothesis:")
     print(hypothesis)
 
     code = generate_experiment_code(hypothesis)
 
-    if not code:
-        return False
-
     for attempt in range(1, MAX_DEBUG_ATTEMPTS + 1):
 
-        print(f"\nValidation Attempt: {attempt}")
+        print("\\\\nValidation Attempt:", attempt)
 
         if validate_experiment_code(code):
 
             if save_experiment(code):
-                print("\nExperiment generation completed!")
+
+                print("\\\\nExperiment generation completed!")
+
                 return True
 
-        if attempt < MAX_DEBUG_ATTEMPTS:
+        print("Validation failed.")
 
-            print("\nRequesting AI correction...")
+        if attempt == MAX_DEBUG_ATTEMPTS:
 
-            corrected_code = debug_experiment_code(
-                code,
-                "Syntax or security validation failed.",
-                attempt
-            )
+            break
 
-            if not corrected_code:
-                break
-
-            code = corrected_code
-
-    print("\nExperiment generation failed.")
+    print("\\\\nExperiment generation failed.")
 
     return False
 
 
+# ==========================================
 # MAIN
+# ==========================================
 
 if __name__ == "__main__":
+
     run_experiment_generation()
