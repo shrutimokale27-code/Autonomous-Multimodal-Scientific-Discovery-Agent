@@ -1,4 +1,3 @@
-
 import subprocess
 import tempfile
 import os
@@ -13,7 +12,6 @@ def execute_python_code(code):
 
     try:
 
-        # Create temporary Python file
         with tempfile.NamedTemporaryFile(
             mode="w",
             suffix=".py",
@@ -24,7 +22,6 @@ def execute_python_code(code):
             file.write(code)
             file_path = file.name
 
-        # Convert Windows path for Docker
         docker_file_path = Path(file_path).resolve().as_posix()
 
         print("Starting Docker sandbox...")
@@ -37,6 +34,7 @@ def execute_python_code(code):
             "--pids-limit=64",
             "--read-only",
             "--security-opt", "no-new-privileges",
+            "--cap-drop", "ALL",
             "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
             "--mount",
             f"type=bind,source={docker_file_path},target=/app/experiment.py,readonly",
@@ -63,7 +61,6 @@ def execute_python_code(code):
 
         if result.returncode == 0:
             print("\nExperiment executed successfully!")
-
         else:
             print("\nExperiment failed!")
 
@@ -77,20 +74,47 @@ def execute_python_code(code):
 
         print("Error: Execution time limit exceeded.")
 
+        return {
+            "success": False,
+            "output": "",
+            "error": "Execution time limit exceeded."
+        }
+
     except Exception as e:
 
         print("Execution Error:", e)
+
+        return {
+            "success": False,
+            "output": "",
+            "error": str(e)
+        }
 
     finally:
 
         if file_path and os.path.exists(file_path):
             os.remove(file_path)
 
-    return {
-        "success": False,
-        "output": "",
-        "error": "Execution failed."
-    }
+
+def execute_generated_experiment():
+
+    experiment_file = Path(__file__).parent / "generated_experiment.py"
+
+    if not experiment_file.exists():
+
+        print("Error: generated_experiment.py not found.")
+
+        return {
+            "success": False,
+            "output": "",
+            "error": "Generated experiment file not found."
+        }
+
+    print("\nExecuting AI-generated experiment...")
+
+    code = experiment_file.read_text(encoding="utf-8")
+
+    return execute_python_code(code)
 
 
 if __name__ == "__main__":
