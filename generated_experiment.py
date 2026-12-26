@@ -2,144 +2,112 @@ import random
 import math
 import statistics
 
-
-# ==========================================
-# SYNTHETIC SCIENTIFIC EXPERIMENT
-# ==========================================
-
 random.seed(42)
 
-EXPERIMENT_NAME = "Last-Place Memory Rule Evaluation"
+EXPERIMENT_NAME = "WorldShop Persistent Scene Editing Evaluation"
 
-TOTAL_STREAMS = 400
-TOTAL_FUNCTIONS = 16
-OBSERVATIONS = 100
+RESEARCH_HYPOTHESIS = 'WorldShop improves persistent scene editing success compared with standard editing'
 
+TOTAL_TASKS = 200
 
-print("=" * 55)
-print("SCIENTIFIC DISCOVERY EXPERIMENT")
-print("=" * 55)
-
-print("\\nResearch Topic:")
-print("Last-Place Memory Rule in LLM Coding Agents")
-
-print("\\nIMPORTANT:")
-print("This experiment uses synthetic data.")
-print("It does not reproduce the original HumanEvalFix study.")
-
-
-# ==========================================
-# 1. GENERATE SYNTHETIC DATA
-# ==========================================
+BASELINE_PROBABILITY = 0.58
+WORLD_SHOP_PROBABILITY = 0.74
 
 baseline_results = []
-memory_results = []
+worldshop_results = []
 
-for i in range(OBSERVATIONS):
+# Generate synthetic observations
 
-    baseline = random.uniform(0.40, 0.70)
+for task in range(TOTAL_TASKS):
 
-    memory_improvement = random.uniform(0.02, 0.15)
-
-    experimental = min(
-        baseline + memory_improvement,
-        1.0
+    baseline_success = (
+        1 if random.random() < BASELINE_PROBABILITY else 0
     )
 
-    baseline_results.append(baseline)
-    memory_results.append(experimental)
+    worldshop_success = (
+        1 if random.random() < WORLD_SHOP_PROBABILITY else 0
+    )
+
+    baseline_results.append(baseline_success)
+    worldshop_results.append(worldshop_success)
 
 
-# ==========================================
-# 2. CALCULATE STATISTICS
-# ==========================================
+# Calculate statistics
 
 baseline_mean = statistics.mean(baseline_results)
-
-memory_mean = statistics.mean(memory_results)
+worldshop_mean = statistics.mean(worldshop_results)
 
 baseline_std = statistics.stdev(baseline_results)
+worldshop_std = statistics.stdev(worldshop_results)
 
-memory_std = statistics.stdev(memory_results)
-
-mean_difference = memory_mean - baseline_mean
+improvement = worldshop_mean - baseline_mean
 
 
-# ==========================================
-# 3. CONFIDENCE INTERVAL
-# ==========================================
+# Approximate 95% confidence interval
 
-differences = [
-    memory_results[i] - baseline_results[i]
-    for i in range(OBSERVATIONS)
-]
-
-difference_mean = statistics.mean(differences)
-
-difference_std = statistics.stdev(differences)
-
-standard_error = difference_std / math.sqrt(OBSERVATIONS)
+standard_error = math.sqrt(
+    (
+        baseline_mean * (1 - baseline_mean)
+        +
+        worldshop_mean * (1 - worldshop_mean)
+    ) / TOTAL_TASKS
+)
 
 margin = 1.96 * standard_error
 
-ci_lower = difference_mean - margin
+ci_lower = improvement - margin
+ci_upper = improvement + margin
 
-ci_upper = difference_mean + margin
+
+# Display experiment results
+
+print("\\n" + "=" * 60)
+print("AUTONOMOUS SCIENTIFIC DISCOVERY EXPERIMENT")
+print("=" * 60)
+
+print("\\nRESEARCH HYPOTHESIS:")
+print(RESEARCH_HYPOTHESIS)
+
+print("\\nIMPORTANT:")
+print("This experiment uses synthetic data.")
+print("It does not execute the actual WorldShop model.")
+print("Results do not independently validate the hypothesis.")
 
 
-# ==========================================
-# 4. RESULTS
-# ==========================================
+print("\\n--- BASELINE: STANDARD SCENE EDITING ---")
 
-print("\\n--- BASELINE: NO MEMORY ---")
-
-print("Mean Success Rate:", round(baseline_mean, 4))
-
+print("Success Rate:", round(baseline_mean, 4))
 print("Standard Deviation:", round(baseline_std, 4))
 
 
-print("\\n--- EXPERIMENTAL: MEMORY APPROACH ---")
+print("\\n--- EXPERIMENTAL: WORLDSHOP-STYLE EDITING ---")
 
-print("Mean Success Rate:", round(memory_mean, 4))
-
-print("Standard Deviation:", round(memory_std, 4))
+print("Success Rate:", round(worldshop_mean, 4))
+print("Standard Deviation:", round(worldshop_std, 4))
 
 
 print("\\n--- COMPARISON ---")
 
-print("Mean Improvement:", round(mean_difference, 4))
+print("Mean Improvement:", round(improvement, 4))
 
-print("95% Confidence Interval:")
+print("Approximate 95% Confidence Interval:")
+print(round(ci_lower, 4), "to", round(ci_upper, 4))
 
-print(
-    round(ci_lower, 4),
-    "to",
-    round(ci_upper, 4)
-)
-
-
-# ==========================================
-# 5. EXPERIMENT SUMMARY
-# ==========================================
 
 print("\\n--- EXPERIMENT CONFIGURATION ---")
 
-print("Total Streams:", TOTAL_STREAMS)
+print("Experiment:", EXPERIMENT_NAME)
+print("Total Tasks:", TOTAL_TASKS)
+print("Baseline Probability:", BASELINE_PROBABILITY)
+print("Experimental Probability:", WORLD_SHOP_PROBABILITY)
 
-print("Total Functions:", TOTAL_FUNCTIONS)
-
-print("Observations:", OBSERVATIONS)
 
 print("\\n--- CONCLUSION ---")
 
-if mean_difference > 0:
-
-    print("Memory approach showed improvement.")
-
+if improvement > 0:
+    print("WorldShop-style approach showed improvement.")
 else:
-
-    print("Memory approach showed no improvement.")
+    print("WorldShop-style approach showed no improvement.")
 
 print("\\nExperiment completed successfully.")
-
 print("Results are based on synthetic observations.")

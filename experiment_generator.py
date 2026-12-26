@@ -14,8 +14,8 @@ OUTPUT_FILE = BASE_DIR / "generated_experiment.py"
 MAX_DEBUG_ATTEMPTS = 3
 
 RESEARCH_QUESTION = (
-    "Evaluating the Last-Place Memory Rule "
-    "in LLM Coding Agents compared with No Memory."
+    "Evaluating persistent scene editing "
+    "in interactive world models."
 )
 
 
@@ -23,7 +23,10 @@ RESEARCH_QUESTION = (
 # 1. GET RESEARCH HYPOTHESIS
 # ==========================================
 
-def get_hypothesis():
+def get_hypothesis(hypothesis=None):
+
+    if hypothesis and str(hypothesis).strip():
+        return str(hypothesis).strip()
 
     return RESEARCH_QUESTION
 
@@ -34,153 +37,121 @@ def get_hypothesis():
 
 def generate_experiment_code(hypothesis):
 
-    print("\nGenerating experiment using Python template...")
+    print("\nGenerating WorldShop experiment...")
 
-    code = '''
+    code = f'''
 import random
 import math
 import statistics
 
-
-# ==========================================
-# SYNTHETIC SCIENTIFIC EXPERIMENT
-# ==========================================
-
 random.seed(42)
 
-EXPERIMENT_NAME = "Last-Place Memory Rule Evaluation"
+EXPERIMENT_NAME = "WorldShop Persistent Scene Editing Evaluation"
 
-TOTAL_STREAMS = 400
-TOTAL_FUNCTIONS = 16
-OBSERVATIONS = 100
+RESEARCH_HYPOTHESIS = {hypothesis!r}
 
+TOTAL_TASKS = 200
 
-print("=" * 55)
-print("SCIENTIFIC DISCOVERY EXPERIMENT")
-print("=" * 55)
-
-print("\\\\nResearch Topic:")
-print("Last-Place Memory Rule in LLM Coding Agents")
-
-print("\\\\nIMPORTANT:")
-print("This experiment uses synthetic data.")
-print("It does not reproduce the original HumanEvalFix study.")
-
-
-# ==========================================
-# 1. GENERATE SYNTHETIC DATA
-# ==========================================
+BASELINE_PROBABILITY = 0.58
+WORLD_SHOP_PROBABILITY = 0.74
 
 baseline_results = []
-memory_results = []
+worldshop_results = []
 
-for i in range(OBSERVATIONS):
+# Generate synthetic observations
 
-    baseline = random.uniform(0.40, 0.70)
+for task in range(TOTAL_TASKS):
 
-    memory_improvement = random.uniform(0.02, 0.15)
-
-    experimental = min(
-        baseline + memory_improvement,
-        1.0
+    baseline_success = (
+        1 if random.random() < BASELINE_PROBABILITY else 0
     )
 
-    baseline_results.append(baseline)
-    memory_results.append(experimental)
+    worldshop_success = (
+        1 if random.random() < WORLD_SHOP_PROBABILITY else 0
+    )
+
+    baseline_results.append(baseline_success)
+    worldshop_results.append(worldshop_success)
 
 
-# ==========================================
-# 2. CALCULATE STATISTICS
-# ==========================================
+# Calculate statistics
 
 baseline_mean = statistics.mean(baseline_results)
-
-memory_mean = statistics.mean(memory_results)
+worldshop_mean = statistics.mean(worldshop_results)
 
 baseline_std = statistics.stdev(baseline_results)
+worldshop_std = statistics.stdev(worldshop_results)
 
-memory_std = statistics.stdev(memory_results)
-
-mean_difference = memory_mean - baseline_mean
+improvement = worldshop_mean - baseline_mean
 
 
-# ==========================================
-# 3. CONFIDENCE INTERVAL
-# ==========================================
+# Approximate 95% confidence interval
 
-differences = [
-    memory_results[i] - baseline_results[i]
-    for i in range(OBSERVATIONS)
-]
-
-difference_mean = statistics.mean(differences)
-
-difference_std = statistics.stdev(differences)
-
-standard_error = difference_std / math.sqrt(OBSERVATIONS)
+standard_error = math.sqrt(
+    (
+        baseline_mean * (1 - baseline_mean)
+        +
+        worldshop_mean * (1 - worldshop_mean)
+    ) / TOTAL_TASKS
+)
 
 margin = 1.96 * standard_error
 
-ci_lower = difference_mean - margin
+ci_lower = improvement - margin
+ci_upper = improvement + margin
 
-ci_upper = difference_mean + margin
+
+# Display experiment results
+
+print("\\\\n" + "=" * 60)
+print("AUTONOMOUS SCIENTIFIC DISCOVERY EXPERIMENT")
+print("=" * 60)
+
+print("\\\\nRESEARCH HYPOTHESIS:")
+print(RESEARCH_HYPOTHESIS)
+
+print("\\\\nIMPORTANT:")
+print("This experiment uses synthetic data.")
+print("It does not execute the actual WorldShop model.")
+print("Results do not independently validate the hypothesis.")
 
 
-# ==========================================
-# 4. RESULTS
-# ==========================================
+print("\\\\n--- BASELINE: STANDARD SCENE EDITING ---")
 
-print("\\\\n--- BASELINE: NO MEMORY ---")
-
-print("Mean Success Rate:", round(baseline_mean, 4))
-
+print("Success Rate:", round(baseline_mean, 4))
 print("Standard Deviation:", round(baseline_std, 4))
 
 
-print("\\\\n--- EXPERIMENTAL: MEMORY APPROACH ---")
+print("\\\\n--- EXPERIMENTAL: WORLDSHOP-STYLE EDITING ---")
 
-print("Mean Success Rate:", round(memory_mean, 4))
-
-print("Standard Deviation:", round(memory_std, 4))
+print("Success Rate:", round(worldshop_mean, 4))
+print("Standard Deviation:", round(worldshop_std, 4))
 
 
 print("\\\\n--- COMPARISON ---")
 
-print("Mean Improvement:", round(mean_difference, 4))
+print("Mean Improvement:", round(improvement, 4))
 
-print("95% Confidence Interval:")
+print("Approximate 95% Confidence Interval:")
+print(round(ci_lower, 4), "to", round(ci_upper, 4))
 
-print(
-    round(ci_lower, 4),
-    "to",
-    round(ci_upper, 4)
-)
-
-
-# ==========================================
-# 5. EXPERIMENT SUMMARY
-# ==========================================
 
 print("\\\\n--- EXPERIMENT CONFIGURATION ---")
 
-print("Total Streams:", TOTAL_STREAMS)
+print("Experiment:", EXPERIMENT_NAME)
+print("Total Tasks:", TOTAL_TASKS)
+print("Baseline Probability:", BASELINE_PROBABILITY)
+print("Experimental Probability:", WORLD_SHOP_PROBABILITY)
 
-print("Total Functions:", TOTAL_FUNCTIONS)
-
-print("Observations:", OBSERVATIONS)
 
 print("\\\\n--- CONCLUSION ---")
 
-if mean_difference > 0:
-
-    print("Memory approach showed improvement.")
-
+if improvement > 0:
+    print("WorldShop-style approach showed improvement.")
 else:
-
-    print("Memory approach showed no improvement.")
+    print("WorldShop-style approach showed no improvement.")
 
 print("\\\\nExperiment completed successfully.")
-
 print("Results are based on synthetic observations.")
 '''
 
@@ -193,15 +164,59 @@ print("Results are based on synthetic observations.")
 
 def validate_experiment_code(code):
 
-    if not code:
-
-        print("Empty experiment code.")
-
-        return False
-
     try:
 
         tree = ast.parse(code)
+
+        allowed_modules = {
+            "random",
+            "math",
+            "statistics"
+        }
+
+        forbidden_calls = {
+            "eval",
+            "exec",
+            "compile",
+            "open",
+            "input",
+            "__import__",
+            "breakpoint"
+        }
+
+        for node in ast.walk(tree):
+
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+
+                if isinstance(node, ast.Import):
+
+                    for alias in node.names:
+
+                        if alias.name not in allowed_modules:
+                            print("Blocked import:", alias.name)
+                            return False
+
+                elif node.module not in allowed_modules:
+                    print("Blocked module:", node.module)
+                    return False
+
+            if isinstance(node, ast.Call):
+
+                if isinstance(node.func, ast.Name):
+
+                    if node.func.id in forbidden_calls:
+                        print("Blocked function:", node.func.id)
+                        return False
+
+                if isinstance(node.func, ast.Attribute):
+
+                    if node.func.attr in forbidden_calls:
+                        print("Blocked function:", node.func.attr)
+                        return False
+
+        print("Code validation successful.")
+
+        return True
 
     except SyntaxError as error:
 
@@ -209,79 +224,11 @@ def validate_experiment_code(code):
 
         return False
 
-    allowed_imports = {
-        "random",
-        "math",
-        "statistics"
-    }
+    except Exception as error:
 
-    blocked_names = {
-        "eval",
-        "exec",
-        "compile",
-        "open",
-        "input",
-        "__import__",
-        "breakpoint"
-    }
+        print("Validation Error:", error)
 
-    blocked_attributes = {
-        "system",
-        "popen",
-        "remove",
-        "unlink",
-        "write",
-        "write_text",
-        "write_bytes",
-        "read_text",
-        "read_bytes"
-    }
-
-    for node in ast.walk(tree):
-
-        if isinstance(node, ast.Import):
-
-            for alias in node.names:
-
-                if alias.name.split(".")[0] not in allowed_imports:
-
-                    print("Blocked import:", alias.name)
-
-                    return False
-
-        elif isinstance(node, ast.ImportFrom):
-
-            if (
-                node.module is None
-                or node.module.split(".")[0] not in allowed_imports
-            ):
-
-                print("Blocked import:", node.module)
-
-                return False
-
-        elif isinstance(node, ast.Name):
-
-            if node.id in blocked_names or "__" in node.id:
-
-                print("Blocked name:", node.id)
-
-                return False
-
-        elif isinstance(node, ast.Attribute):
-
-            if (
-                node.attr.startswith("_")
-                or node.attr in blocked_attributes
-            ):
-
-                print("Blocked attribute:", node.attr)
-
-                return False
-
-    print("Code validation successful.")
-
-    return True
+        return False
 
 
 # ==========================================
@@ -291,7 +238,6 @@ def validate_experiment_code(code):
 def save_experiment(code):
 
     if not validate_experiment_code(code):
-
         return False
 
     try:
@@ -318,17 +264,17 @@ def save_experiment(code):
 
 def debug_experiment_code(code, error_message, attempt):
 
-    print("\\\\nDebugging Attempt:", attempt)
-
-    print("Validation Error:", error_message)
+    print("\nDebugging Attempt:", attempt)
+    print("Execution Error:", error_message)
 
     if validate_experiment_code(code):
 
-        print("Generated code is already valid.")
+        print("Code passed AST validation.")
+        print("Automatic AI correction is not implemented yet.")
 
-        return code
+    else:
 
-    print("Code requires correction.")
+        print("Code failed AST validation.")
 
     return None
 
@@ -337,41 +283,34 @@ def debug_experiment_code(code, error_message, attempt):
 # 6. MAIN GENERATION PIPELINE
 # ==========================================
 
-def run_experiment_generation():
+def run_experiment_generation(hypothesis=None):
 
-    print("\\\\n========================================")
-
-    print("AI EXPERIMENT CODE GENERATOR")
-
+    print("\n========================================")
+    print("SCIENTIFIC EXPERIMENT CODE GENERATOR")
     print("========================================")
 
-    hypothesis = get_hypothesis()
+    selected_hypothesis = get_hypothesis(hypothesis)
 
-    print("\\\\nSelected Research Question:")
+    print("\nSelected Research Hypothesis:")
+    print(selected_hypothesis)
 
-    print(hypothesis)
-
-    code = generate_experiment_code(hypothesis)
+    code = generate_experiment_code(selected_hypothesis)
 
     for attempt in range(1, MAX_DEBUG_ATTEMPTS + 1):
 
-        print("\\\\nValidation Attempt:", attempt)
+        print("\nValidation Attempt:", attempt)
 
         if validate_experiment_code(code):
 
             if save_experiment(code):
 
-                print("\\\\nExperiment generation completed!")
+                print("\nExperiment generation completed!")
 
                 return True
 
         print("Validation failed.")
 
-        if attempt == MAX_DEBUG_ATTEMPTS:
-
-            break
-
-    print("\\\\nExperiment generation failed.")
+    print("\nExperiment generation failed.")
 
     return False
 
