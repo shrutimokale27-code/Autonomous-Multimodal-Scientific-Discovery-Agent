@@ -1,20 +1,23 @@
-from pathlib import Path
-
 from main import search_research_papers
 from literature_reviewer import review_literature
 from hypothesis_generator import generate_hypotheses
 
 from experiment_generator import (
     run_experiment_generation,
-    debug_experiment_code,
-    OUTPUT_FILE,
-    MAX_DEBUG_ATTEMPTS
+    OUTPUT_FILE
 )
 
 from code_executor import execute_generated_experiment
 
-from rag_engine import build_rag_engine, search_research
+from rag_engine import (
+    build_rag_engine,
+    search_research
+)
 
+
+# ==========================================
+# MAIN RESEARCH AGENT
+# ==========================================
 
 def run_research_agent():
 
@@ -22,7 +25,8 @@ def run_research_agent():
     print(" AUTONOMOUS SCIENTIFIC DISCOVERY AGENT")
     print("========================================")
 
-    # STEP 1: Collect research papers
+    # STEP 1: COLLECT RESEARCH PAPERS
+
     print("\nSTEP 1: Collecting Research Papers...")
 
     search_research_papers(
@@ -30,17 +34,24 @@ def run_research_agent():
         max_results=10
     )
 
-    # STEP 2: Review literature
+    # STEP 2: REVIEW LITERATURE
+
     print("\nSTEP 2: Reviewing Scientific Literature...")
 
     review_literature()
 
-    # STEP 3: Build RAG Engine
+    # STEP 3: BUILD RAG ENGINE
+
     print("\nSTEP 3: Building RAG Engine...")
 
     model, index, df = build_rag_engine()
 
-    # STEP 4: Retrieve relevant research papers
+    if model is None or index is None or df is None:
+        print("RAG engine initialization failed.")
+        return
+
+    # STEP 4: RETRIEVE RESEARCH CONTEXT
+
     print("\nSTEP 4: Retrieving Relevant Research Papers...")
 
     rag_context = search_research(
@@ -51,89 +62,98 @@ def run_research_agent():
         top_k=3
     )
 
-    # STEP 5: Generate research hypotheses
+    # STEP 5: GENERATE HYPOTHESES
+
     print("\nSTEP 5: Generating Research Hypotheses...")
 
     if rag_context:
-        generate_hypotheses(rag_context=rag_context)
+        hypotheses_df = generate_hypotheses(
+            rag_context=rag_context
+        )
     else:
         print("RAG context unavailable.")
-        generate_hypotheses()
+        hypotheses_df = generate_hypotheses()
 
-    # STEP 6: Generate experiment code
-    print("\nSTEP 6: Generating AI Experiment Code...")
+    if hypotheses_df is None or hypotheses_df.empty:
+        print("Hypothesis generation failed.")
+        return
+
+    selected_hypothesis = str(
+        hypotheses_df.iloc[0]["Hypothesis"]
+    )
+
+    selected_research_question = str(
+        hypotheses_df.iloc[0]["Research_Question"]
+    )
+
+    print("\n========================================")
+    print("SELECTED RESEARCH HYPOTHESIS")
+    print("========================================")
+
+    print(selected_hypothesis)
+
+    print("\nSelected Research Question:")
+    print(selected_research_question)
+
+    # STEP 6: GENERATE EXPERIMENT CODE
+
+    print("\nSTEP 6: Generating Experiment Code...")
 
     if OUTPUT_FILE.exists():
         OUTPUT_FILE.unlink()
 
-    generation_success = run_experiment_generation()
+    generation_success = run_experiment_generation(
+    hypothesis=selected_hypothesis
+)
+    
 
     if not generation_success:
-
-        print("\nExperiment generation failed.")
-
+        print("Experiment generation failed.")
         return
 
-    # STEP 7: Execute and self-debug
-    print("\nSTEP 7: Executing Experiment with Self-Debugging...")
+    # STEP 7: EXECUTE EXPERIMENT IN DOCKER
 
-    experiment_code = OUTPUT_FILE.read_text(encoding="utf-8")
+    print("\nSTEP 7: Executing Experiment in Docker...")
 
-    execution_success = False
+    result = execute_generated_experiment()
 
-    for attempt in range(1, MAX_DEBUG_ATTEMPTS + 1):
-
-        print("\n----------------------------------------")
-        print(f"EXECUTION ATTEMPT: {attempt}")
-        print("----------------------------------------")
-
-        result = execute_generated_experiment()
-
-        if result["success"]:
-
-            print("\nExperiment executed successfully!")
-
-            execution_success = True
-
-            break
+    if not result["success"]:
 
         print("\nExperiment execution failed.")
 
-        error_message = result.get("error", "Unknown execution error.")
+        print(
+            result.get("error", "Unknown execution error.")
+        )
 
-        if attempt < MAX_DEBUG_ATTEMPTS:
+        return
 
-            print("\nSending error to AI for correction...")
+    print("\nExperiment executed successfully!")
 
-            corrected_code = debug_experiment_code(
-                experiment_code,
-                error_message,
-                attempt
-            )
+    # STEP 8: FINAL STATUS
 
-            if not corrected_code:
-
-                print("\nAI debugging unsuccessful.")
-
-                break
-
-            experiment_code = corrected_code
-
-        else:
-
-            print("\nMaximum debugging attempts reached.")
-
-    # STEP 8: Final status
     print("\n========================================")
-
-    if execution_success:
-        print(" RESEARCH EXPERIMENT COMPLETED!")
-    else:
-        print(" RESEARCH EXPERIMENT FAILED!")
-
+    print("RESEARCH PIPELINE COMPLETED")
     print("========================================")
 
+    print("\nCompleted Components:")
+
+    print("1. Research Paper Collection")
+    print("2. Literature Review")
+    print("3. RAG-Based Research Retrieval")
+    print("4. AI Hypothesis Generation")
+    print("5. Hypothesis-Based Experiment Generation")
+    print("6. Docker Sandbox Execution")
+
+    print("\nGenerated Experiment:", OUTPUT_FILE.name)
+
+    print("\nNote:")
+    print("The experiment uses synthetic data.")
+    print("It does not independently validate the hypothesis.")
+
+
+# ==========================================
+# PROGRAM ENTRY POINT
+# ==========================================
 
 if __name__ == "__main__":
-
     run_research_agent()
