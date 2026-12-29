@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .env
 .vscode/
+multimodal_output/
+research_pdfs/
