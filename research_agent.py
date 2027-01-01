@@ -2,17 +2,19 @@ from main import search_research_papers
 from literature_reviewer import review_literature
 from hypothesis_generator import generate_hypotheses
 
+from rl_feedback_loop import run_feedback_loop
+
 from experiment_generator import (
     run_experiment_generation,
     OUTPUT_FILE
 )
 
-from code_executor import execute_generated_experiment
-
 from rag_engine import (
     build_rag_engine,
     search_research
 )
+
+from context_memory import ContextMemoryManager
 
 
 # ==========================================
@@ -25,6 +27,17 @@ def run_research_agent():
     print(" AUTONOMOUS SCIENTIFIC DISCOVERY AGENT")
     print("========================================")
 
+    # INITIALIZE CONTEXT MEMORY
+
+    memory = ContextMemoryManager()
+
+    memory.add_message(
+        "System",
+        "Autonomous Scientific Discovery Agent started."
+    )
+
+    print("\nContext Memory Manager initialized.")
+
     # STEP 1: COLLECT RESEARCH PAPERS
 
     print("\nSTEP 1: Collecting Research Papers...")
@@ -34,11 +47,21 @@ def run_research_agent():
         max_results=10
     )
 
+    memory.add_message(
+        "Agent",
+        "Research paper collection completed."
+    )
+
     # STEP 2: REVIEW LITERATURE
 
     print("\nSTEP 2: Reviewing Scientific Literature...")
 
     review_literature()
+
+    memory.add_message(
+        "Agent",
+        "Scientific literature review completed."
+    )
 
     # STEP 3: BUILD RAG ENGINE
 
@@ -47,8 +70,20 @@ def run_research_agent():
     model, index, df = build_rag_engine()
 
     if model is None or index is None or df is None:
+
         print("RAG engine initialization failed.")
+
+        memory.add_message(
+            "Agent",
+            "RAG engine initialization failed."
+        )
+
         return
+
+    memory.add_message(
+        "Agent",
+        "RAG engine successfully initialized."
+    )
 
     # STEP 4: RETRIEVE RESEARCH CONTEXT
 
@@ -62,20 +97,42 @@ def run_research_agent():
         top_k=3
     )
 
+    memory.add_message(
+        "Agent",
+        "Relevant research context retrieved using RAG."
+    )
+
+    # COMBINE RAG AND MEMORY CONTEXT
+
+    memory_context = memory.get_context()
+
+    combined_context = f"""
+RESEARCH CONTEXT FROM RAG:
+
+{rag_context}
+
+PREVIOUS RESEARCH MEMORY:
+
+{memory_context}
+"""
+
     # STEP 5: GENERATE HYPOTHESES
 
     print("\nSTEP 5: Generating Research Hypotheses...")
 
-    if rag_context:
-        hypotheses_df = generate_hypotheses(
-            rag_context=rag_context
-        )
-    else:
-        print("RAG context unavailable.")
-        hypotheses_df = generate_hypotheses()
+    hypotheses_df = generate_hypotheses(
+        rag_context=combined_context
+    )
 
     if hypotheses_df is None or hypotheses_df.empty:
+
         print("Hypothesis generation failed.")
+
+        memory.add_message(
+            "Agent",
+            "Hypothesis generation failed."
+        )
+
         return
 
     selected_hypothesis = str(
@@ -86,6 +143,11 @@ def run_research_agent():
         hypotheses_df.iloc[0]["Research_Question"]
     )
 
+    memory.add_message(
+        "Agent",
+        f"Selected research hypothesis: {selected_hypothesis}"
+    )
+
     print("\n========================================")
     print("SELECTED RESEARCH HYPOTHESIS")
     print("========================================")
@@ -93,6 +155,7 @@ def run_research_agent():
     print(selected_hypothesis)
 
     print("\nSelected Research Question:")
+
     print(selected_research_question)
 
     # STEP 6: GENERATE EXPERIMENT CODE
@@ -103,19 +166,30 @@ def run_research_agent():
         OUTPUT_FILE.unlink()
 
     generation_success = run_experiment_generation(
-    hypothesis=selected_hypothesis
-)
-    
+        hypothesis=selected_hypothesis
+    )
 
     if not generation_success:
+
         print("Experiment generation failed.")
+
+        memory.add_message(
+            "Agent",
+            "Experiment code generation failed."
+        )
+
         return
 
-    # STEP 7: EXECUTE EXPERIMENT IN DOCKER
+    memory.add_message(
+        "Agent",
+        "Experiment code generated successfully."
+    )
 
-    print("\nSTEP 7: Executing Experiment in Docker...")
+    # STEP 7: EXECUTE WITH AI SELF-DEBUGGING
 
-    result = execute_generated_experiment()
+    print("\nSTEP 7: Executing Experiment with AI Feedback Loop...")
+
+    result = run_feedback_loop()
 
     if not result["success"]:
 
@@ -125,11 +199,32 @@ def run_research_agent():
             result.get("error", "Unknown execution error.")
         )
 
+        memory.add_message(
+            "Agent",
+            f"Experiment execution failed: {result.get('error', 'Unknown error')}"
+        )
+
         return
 
     print("\nExperiment executed successfully!")
 
-    # STEP 8: FINAL STATUS
+    memory.add_message(
+        "Agent",
+        "Experiment executed successfully using Docker sandbox and AI feedback loop."
+    )
+
+    # STEP 8: SAVE FINAL RESEARCH MEMORY
+
+    print("\nSTEP 8: Saving Research Context...")
+
+    memory.add_message(
+        "Agent",
+        "Research pipeline completed successfully."
+    )
+
+    print("Research context saved successfully.")
+
+    # STEP 9: FINAL STATUS
 
     print("\n========================================")
     print("RESEARCH PIPELINE COMPLETED")
@@ -143,8 +238,13 @@ def run_research_agent():
     print("4. AI Hypothesis Generation")
     print("5. Hypothesis-Based Experiment Generation")
     print("6. Docker Sandbox Execution")
+    print("7. AI Self-Debugging Feedback Loop")
+    print("8. Context Window Memory Management")
 
     print("\nGenerated Experiment:", OUTPUT_FILE.name)
+
+    print("\nMemory Status:")
+    print("Stored Messages:", len(memory.messages))
 
     print("\nNote:")
     print("The experiment uses synthetic data.")

@@ -5,3 +5,7 @@ __pycache__/
 .vscode/
 multimodal_output/
 research_pdfs/
+
+.env.txt
+
+context_memory.json

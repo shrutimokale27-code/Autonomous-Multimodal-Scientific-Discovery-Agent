@@ -4,6 +4,9 @@ import os
 from pathlib import Path
 
 
+DOCKER_IMAGE = "python:3.12-slim"
+
+
 def execute_python_code(code):
 
     print("\n===== SECURE CODE EXECUTOR =====\n")
@@ -11,6 +14,46 @@ def execute_python_code(code):
     file_path = None
 
     try:
+
+        # Step 1: Check Docker availability
+
+        print("Checking Docker status...")
+
+        docker_check = subprocess.run(
+            ["docker", "info"],
+            capture_output=True,
+            text=True,
+            timeout=20
+        )
+
+        if docker_check.returncode != 0:
+
+            raise RuntimeError(
+                "Docker is not running. Start Docker Desktop first."
+            )
+
+        # Step 2: Check Docker image
+
+        print("Checking Docker image...")
+
+        image_check = subprocess.run(
+            ["docker", "image", "inspect", DOCKER_IMAGE],
+            capture_output=True,
+            text=True,
+            timeout=20
+        )
+
+        if image_check.returncode != 0:
+
+            print("Downloading Python Docker image...")
+
+            subprocess.run(
+                ["docker", "pull", DOCKER_IMAGE],
+                check=True,
+                timeout=300
+            )
+
+        # Step 3: Create temporary Python file
 
         with tempfile.NamedTemporaryFile(
             mode="w",
@@ -23,6 +66,8 @@ def execute_python_code(code):
             file_path = file.name
 
         docker_file_path = Path(file_path).resolve().as_posix()
+
+        # Step 4: Docker sandbox execution
 
         print("Starting Docker sandbox...")
 
@@ -39,7 +84,7 @@ def execute_python_code(code):
             "--mount",
             f"type=bind,source={docker_file_path},target=/app/experiment.py,readonly",
             "-w", "/app",
-            "python:3.12-slim",
+            DOCKER_IMAGE,
             "python", "/app/experiment.py"
         ]
 
@@ -47,7 +92,7 @@ def execute_python_code(code):
             command,
             capture_output=True,
             text=True,
-            timeout=30
+            timeout=120
         )
 
         print("\n===== EXPERIMENT OUTPUT =====")
@@ -60,8 +105,11 @@ def execute_python_code(code):
             print(result.stderr)
 
         if result.returncode == 0:
+
             print("\nExperiment executed successfully!")
+
         else:
+
             print("\nExperiment failed!")
 
         return {
@@ -72,17 +120,17 @@ def execute_python_code(code):
 
     except subprocess.TimeoutExpired:
 
-        print("Error: Execution time limit exceeded.")
+        print("\nError: Docker execution timed out.")
 
         return {
             "success": False,
             "output": "",
-            "error": "Execution time limit exceeded."
+            "error": "Docker execution time limit exceeded."
         }
 
     except Exception as e:
 
-        print("Execution Error:", e)
+        print("\nExecution Error:", e)
 
         return {
             "success": False,
@@ -93,12 +141,15 @@ def execute_python_code(code):
     finally:
 
         if file_path and os.path.exists(file_path):
+
             os.remove(file_path)
 
 
 def execute_generated_experiment():
 
-    experiment_file = Path(__file__).parent / "generated_experiment.py"
+    experiment_file = (
+        Path(__file__).parent / "generated_experiment.py"
+    )
 
     if not experiment_file.exists():
 

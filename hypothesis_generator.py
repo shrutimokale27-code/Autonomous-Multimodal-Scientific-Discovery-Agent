@@ -95,7 +95,7 @@ Return a valid JSON object with exactly these keys:
     try:
         with urllib.request.urlopen(
             request,
-            timeout=180
+            timeout=90
         ) as response:
 
             api_result = json.loads(
